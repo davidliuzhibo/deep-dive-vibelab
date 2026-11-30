@@ -107,7 +107,7 @@ class OpenSea(sand: TextureResource?, private val models: Map<String, Entity> = 
             rocks.addChild(rock)
             rockAt += Rock(rock, r * sin(a), -r * cos(a), maxOf(sx, sz))
         }
-        buildVisitors()
+        if (com.vrgames.deepsea.core.CabinDecor.VISITORS) buildVisitors()
     }
 
     private fun buildVisitors() {
@@ -266,7 +266,7 @@ class OpenSea(sand: TextureResource?, private val models: Map<String, Entity> = 
             f.transform().eulerAngles = EulerAngles(0f, Math.toDegrees(-ph).toFloat() + 180f, (8 * sin(clock * 6 + k)).toFloat())
             f.transform().setScaleVector(Vector3(fade.toFloat()))
         }
-        visit(dt, eyeY, depth)
+        if (com.vrgames.deepsea.core.CabinDecor.VISITORS) visit(dt, eyeY, depth)
         // v0.6.0: in the deep, the fish, the rocks and the floor show by the lamp, not by a glow of their own.
         val dim = (1 - 0.85 * ((depth - 0.2) / 0.5).coerceIn(0.0, 1.0))
         if (kotlin.math.abs(dim - dimShown) > 0.02) {

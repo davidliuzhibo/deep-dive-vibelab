@@ -15,6 +15,16 @@ import kotlin.math.sin
  * small tank's frame. Nothing else in the cabin is orange, glows like them, or takes a pinch.
  */
 object CabinDecor {
+    /**
+     * v0.8.0 (the user, 2026-11-30: 「我在上次真机测试时，在第一关的舱内模式，曾经看到过两条蝠鲼，但事实上小水缸里只有 1 条……要保持
+     * 用户在舱内模式所看到的场景，跟小水缸里是一致的」). The cause: outside the cabin's windows there were two seas at once —
+     * the tank's own sea grown twelve times (its one manta among them), and, since 0.6.0, "visitors": a big animal of the
+     * zone swimming past the front window every half minute for the mood (in the sunlit zone a manta or a leatherback),
+     * which is in no tank and can be neither followed nor photographed. So level one showed two mantas. The visitors are
+     * gone: every animal seen from the cabin is one of the dive's own, the same ones, in the same places, as in the
+     * small tank on the right. (The schools of small silver fish and the drifting snow stay: both seas have them.)
+     */
+    const val VISITORS = false
     /** The real controls' colour (r, g, b): bright amber orange. */
     val ORANGE = floatArrayOf(1f, 0.55f, 0.12f)
 

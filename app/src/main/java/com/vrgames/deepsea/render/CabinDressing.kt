@@ -316,6 +316,6 @@ class CabinDressing(private val root: Entity, private val models: Map<String, En
         }
 
         /** The models this adds to the stage's list. */
-        val MODELS = CabinDecor.PROPS.map { it.name } + CabinDecor.ON_WINGS.map { it.name }.filter { it != "sonar" }
+        val MODELS = CabinDecor.PROPS.map { it.name } + CabinDecor.ON_WINGS.map { it.name }.filter { it != "sonar" } + "console_desk"
     }
 }

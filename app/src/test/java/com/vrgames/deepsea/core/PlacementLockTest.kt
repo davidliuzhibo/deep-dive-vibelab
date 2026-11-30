@@ -78,9 +78,18 @@ class PlacementLockTest {
         assertEquals(TANK_DIST, CabinLayout.TANK_DIST, 1e-3)
         assertEquals(TANK_DROP, CabinLayout.TANK_DROP, 1e-3)
         assertEquals(TANK_SCALE, CabinLayout.TANK_SCALE, 1e-3)
-        // Panels: the screen in the middle, the two keys 0.42 m to either side, on the deck.
+        // Panels: the screen in the middle, the two side screens to either side, on the deck. v0.8.0 (PICO 1130: the
+        // console redesigned by what is done where): the side screens are as tall as the middle one (0.34 x 0.29, they
+        // were 0.28 x 0.16 key plates), their middles 5 mm nearer the middle (0.415 m) so they end inside the deck; the
+        // desk, the tank, the hatch and the middle screen are where 0.5.2 put them.
         val ids = CabinLayout.PANELS.associateBy { it.id }
-        assertEquals(0.0, ids["cabin"]!!.x, 1e-3); assertEquals(-0.42, ids["cabin_console"]!!.x, 1e-3); assertEquals(0.42, ids["cabin_lamp"]!!.x, 1e-3)
+        assertEquals(0.0, ids["cabin"]!!.x, 1e-3); assertEquals(-0.415, ids["cabin_console"]!!.x, 1e-3); assertEquals(0.415, ids["cabin_lamp"]!!.x, 1e-3)
+        assertEquals(0.46, ids["cabin"]!!.w, 1e-3); assertEquals(0.29, ids["cabin"]!!.h, 1e-3)
+        for (p in CabinLayout.PANELS) {
+            assertTrue("${p.id} ends inside the deck", kotlin.math.abs(p.x) + p.w / 2 <= CabinLayout.DECK_W / 2 - 0.01 && kotlin.math.abs(p.zl) + p.h / 2 <= CabinLayout.DECK_D / 2 - 0.05)
+        }
+        val byX = CabinLayout.PANELS.sortedBy { it.x }
+        for (k in 1 until byX.size) assertTrue("screens ${byX[k - 1].id} and ${byX[k].id} apart", (byX[k].x - byX[k].w / 2) - (byX[k - 1].x + byX[k - 1].w / 2) >= 0.012)
         // The cabin is built about the measured eyes: its root at the eye height, the side tank and panels offset from it.
         assertTrue(stage.contains("ck.root.setPos(Vector3(0f, eyeY, 0f))"))
         assertTrue(stage.contains("e.setPos(Vector3(q.x.toFloat(), (eyeY + q.y).toFloat(), q.z.toFloat()))"))

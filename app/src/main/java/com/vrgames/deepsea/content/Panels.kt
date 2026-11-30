@@ -9,16 +9,19 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.unit.Dp
@@ -332,7 +335,7 @@ fun BigKey(c: PhysicalLengthConverter, text: String, color: Color = Lamp, onClic
     Text(
         text,
         Modifier.clip(shape).background(color).border(c.m(0.0025f), Color(0xFFFFF4E0), shape)
-            .clickable { onClick() }.padding(horizontal = c.m(0.026f), vertical = c.m(0.014f)),
+            .clickable { onClick() }.padding(horizontal = c.m(0.026f), vertical = c.m(0.011f)),
         fontSize = c.sz(0.028f),
         color = Color(0xFF1A1420),
         maxLines = 1,
@@ -341,7 +344,7 @@ fun BigKey(c: PhysicalLengthConverter, text: String, color: Color = Lamp, onClic
 
 /** A panel lying flat on the cabin's console deck, exactly [box]'s size (core.CabinLayout: nothing sinks into the deck). */
 @Composable
-private fun DeckPanel(c: PhysicalLengthConverter, box: CabinLayout.Panel, content: @Composable () -> Unit) {
+private fun DeckPanel(c: PhysicalLengthConverter, box: CabinLayout.Panel, content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
     val shape = RoundedCornerShape(c.m(0.016f))
     Column(
         Modifier.width(c.m(box.w.toFloat())).height(c.m(box.h.toFloat())).clip(shape).background(PanelBg)
@@ -351,10 +354,19 @@ private fun DeckPanel(c: PhysicalLengthConverter, box: CabinLayout.Panel, conten
     ) { content() }
 }
 
+/** A screen's heading, as on an instrument: small, spaced, with a rule under it. */
+@Composable
+private fun ScreenTitle(c: PhysicalLengthConverter, text: String) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(text, fontSize = c.sz(0.0135f), color = Sky, maxLines = 1, letterSpacing = c.sz(0.002f))
+        androidx.compose.foundation.layout.Box(Modifier.padding(top = c.m(0.003f)).width(c.m(0.12f)).height(c.m(0.0012f)).background(Color(0x8878C8F0)))
+    }
+}
+
 /**
- * The cabin's screen, flat on the console's deck in the middle (v0.5.2, device 2026-11-19: the old card stood half sunk
- * into the console and its buttons were in the sunk half). The state, the sub's speed, the latest word, and one big key:
- * 「回到舱外视角」.
+ * The cabin's middle screen, flat on the console's deck (v0.5.2). v0.8.0 (PICO 1130: 「操作台要仿真并重新设计」): the
+ * mission screen — what this dive asks for, each goal ticked as it is met, what the sub is following, the latest word,
+ * and the one big key 「回到舱外视角」.
  */
 @Composable
 fun CabinPanel(c: PhysicalLengthConverter) {
@@ -362,40 +374,120 @@ fun CabinPanel(c: PhysicalLengthConverter) {
     val p = Game.play
     DeckPanel(c, CabinLayout.SCREEN) {
         if (p == null) { BigKey(c, "回到舱外视角", Orange) { Game.requestSurface() }; return@DeckPanel }
+        ScreenTitle(c, "任 务 · 主 摄 像")
         val f = p.follow
-        Text(if (f != null) "正在跟着：${f.sp.name}" else "舱内视角", fontSize = c.sz(0.022f), color = Lamp, maxLines = 1)
-        Text("深度 ${Sea.meters(p.sub.at.y)} 米 · ${Sea.zoneAt(p.sub.at.y).title}　电量 ${(p.battery / p.stage.battery * 100).toInt()}%", fontSize = c.sz(0.016f), color = Ink, maxLines = 1)
-        Text(Game.cabinSpeed, fontSize = c.sz(0.018f), color = Sky, maxLines = 1)
+        Text(if (f != null) "正在跟着：${f.sp.name}" else p.stage.title, fontSize = c.sz(0.02f), color = Lamp, maxLines = 1)
+        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(c.m(0.002f))) {
+            for (g in p.goals.take(5)) {
+                val n = if (g.n > 1) "（${g.got}/${g.n}）" else ""
+                Text("${if (g.met) "✓" else "○"} ${g.text}$n", fontSize = c.sz(0.014f), color = if (g.met) Mint else Ink, maxLines = 1)
+            }
+        }
         val n = Game.note
-        Text(n ?: "右手边的小水缸里就是这只潜水器：捏缸里的水或动物，潜水器就开过去。", fontSize = c.sz(0.0145f), color = if (n != null) Lamp else Dim, maxLines = 2)
+        // v0.8.1: with five goals this screen too came out higher than it is (the key 「回到舱外视角」 squeezed): the hint
+        // takes what is left — two lines where there is room, one or none where there is not.
+        Text(n ?: "看左边的声呐屏或右手边的小水缸：捏一处水或一只动物，潜水器就开过去。", Modifier.weight(1f, fill = false), fontSize = c.sz(0.013f), color = if (n != null) Lamp else Dim, maxLines = 2,
+            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
         BigKey(c, "回到舱外视角", Orange) { Game.requestSurface() }
-        Text("也可以伸手捏住头顶舱盖的把手往下拉；一关结束也会自动回到舱外。", fontSize = c.sz(0.013f), color = Dim, maxLines = 2)
     }
 }
 
-/** Left on the deck: 「打开控制台 / 收起控制台」, its words following what the console window really did. */
+/**
+ * v0.8.0: the left screen — navigation. The sonar's picture of the whole sea (the same sea as the small tank's, seen
+ * from the side): the four zones, the hull's limit for this dive, the sub, and every thing of the dive as a blip —
+ * those a goal still wants ringed in orange. A pinch on a blip sends the sub there, exactly as a pinch on it in the
+ * tank does (Game.tap); the tank stays the main way. Under it 「打开控制台 / 收起控制台」.
+ */
 @Composable
 fun CabinConsoleKey(c: PhysicalLengthConverter) {
     Game.version
+    val p = Game.play
+    // The animals swim: the picture is drawn again twice a second.
+    val beat by androidx.compose.runtime.produceState(0) { while (true) { kotlinx.coroutines.delay(500); value++ } }
     DeckPanel(c, CabinLayout.CONSOLE_KEY) {
+        // (Read here, so the blips are laid out again on every beat, not only drawn.)
+        @Suppress("UNUSED_VARIABLE") val now = beat
+        ScreenTitle(c, "导 航 · 声 呐")
+        // v0.8.1 (device 2026-11-30: 「打开控制台」's lower edge was cut off): the heading, the picture, the line under it
+        // and the key came to 9 mm more than the screen is high, and a column squeezes its last child — the key. The
+        // picture takes the room the others leave now (at most its own size, keeping its shape), so the key is whole
+        // whatever the letters' height on the headset.
+        androidx.compose.foundation.layout.BoxWithConstraints(Modifier.weight(1f, fill = false), contentAlignment = Alignment.Center) {
+        val mhDp = minOf(maxHeight, c.m(SONAR_H))
+        val mwDp = mhDp * (SONAR_W / SONAR_H)
+        androidx.compose.foundation.layout.Box(
+            Modifier.width(mwDp).height(mhDp).clip(RoundedCornerShape(c.m(0.004f))).background(Color(0xFF02110F)).border(c.m(0.0012f), Color(0xFF2E6E66), RoundedCornerShape(c.m(0.004f)))
+                .drawBehind {
+                    @Suppress("UNUSED_EXPRESSION") beat
+                    val w = size.width; val h = size.height
+                    val line = Color(0xFF1E5A52)
+                    for (k in 1..3) drawLine(line, androidx.compose.ui.geometry.Offset(0f, h * k / 4), androidx.compose.ui.geometry.Offset(w, h * k / 4), w * 0.004f)
+                    for (k in 1..3) drawLine(line.copy(alpha = 0.5f), androidx.compose.ui.geometry.Offset(w * k / 4, 0f), androidx.compose.ui.geometry.Offset(w * k / 4, h), w * 0.003f)
+                    if (p != null) {
+                        // The hull's limit: below it the sea is hatched off.
+                        val fy = h * (1 - (p.stage.floor / Sea.H)).toFloat()
+                        if (fy < h - 2) drawRect(Color(0x55401010), androidx.compose.ui.geometry.Offset(0f, fy), androidx.compose.ui.geometry.Size(w, h - fy))
+                        val sx = w * ((p.sub.at.x + Sea.W / 2) / Sea.W).toFloat()
+                        val sy = h * (1 - p.sub.at.y / Sea.H).toFloat()
+                        // The sweep: rings going out from the sub.
+                        val r = (beat % 6) / 6f
+                        drawCircle(Color(0xFF58E0C8).copy(alpha = 0.5f * (1 - r)), w * (0.06f + 0.4f * r), androidx.compose.ui.geometry.Offset(sx, sy), style = androidx.compose.ui.graphics.drawscope.Stroke(w * 0.005f))
+                        drawCircle(Color(0xFFE8FFF8), w * 0.022f, androidx.compose.ui.geometry.Offset(sx, sy))
+                    }
+                },
+        ) {
+            if (p != null) for (t in p.things) {
+                val wanted = p.goals.any { !it.met && (it.kind == com.vrgames.deepsea.core.GoalKind.PHOTO || it.kind == com.vrgames.deepsea.core.GoalKind.SAMPLE) && t.key.startsWith(it.target) }
+                val done = t.photographed || t.sampled
+                val u = ((t.at.x + Sea.W / 2) / Sea.W).toFloat().coerceIn(0.04f, 0.96f)
+                val v = (1 - t.at.y / Sea.H).toFloat().coerceIn(0.05f, 0.95f)
+                val d = if (wanted) 0.03f else 0.02f
+                androidx.compose.foundation.layout.Box(
+                    Modifier.offset(mwDp * u - c.m(d) / 2, mhDp * v - c.m(d) / 2).width(c.m(d)).height(c.m(d)).clip(androidx.compose.foundation.shape.CircleShape)
+                        .background(if (done) Color(0xFF2E6E66) else if (wanted) Color(0xFF123A34) else Color(0xFF1D5048))
+                        .border(c.m(if (wanted) 0.0028f else 0.001f), if (wanted) Orange else Color(0xFF58E0C8), androidx.compose.foundation.shape.CircleShape)
+                        .clickable { android.util.Log.i("DeepCabin", "sonar blip pinched: ${t.key}"); Game.tap(com.vrgames.deepsea.render.Target.OnThing(t.key)) },
+                    contentAlignment = Alignment.Center,
+                ) { if (wanted) Text(t.sp.name.take(1), fontSize = c.sz(0.0125f), color = Lamp, maxLines = 1) }
+            }
+        }
+        }
+        Text(if (p == null) "" else "橙圈：这一关要找的，捏一下就开过去", fontSize = c.sz(0.0115f), color = Dim, maxLines = 1)
         BigKey(c, when { Game.consoleBusy -> "请稍候…"; Game.consoleUp -> "收起控制台"; else -> "打开控制台" }, Orange) { Game.toggleConsole() }
-        Text(if (Game.cabinConsoleCopy) "控制台在你左边" else "关卡、照片、菜单都在控制台", fontSize = c.sz(0.0125f), color = Dim, maxLines = 1)
     }
 }
 
-/** Right on the deck: 「探照灯：开 / 关」 (its beams show in front of the window while it is on). */
+/** The sonar picture's size on the left screen (m): the tank's sea, 0.92 wide by 1.04 deep, to scale. */
+const val SONAR_W = 0.135f
+const val SONAR_H = 0.1526f
+
+/**
+ * v0.8.0: the right screen — light and power. 「探照灯：开 / 关」 (its beams show in front of the window while it is on),
+ * the battery as a bar, the depth and the zone, how fast the sub goes.
+ */
 @Composable
 fun CabinLampKey(c: PhysicalLengthConverter) {
     Game.version
     val p = Game.play
     val on = p?.sub?.lamp == true
     DeckPanel(c, CabinLayout.LAMP_KEY) {
+        ScreenTitle(c, "灯 光 · 电 力")
         BigKey(c, if (on) "探照灯：开" else "探照灯：关", if (on) Orange else Color(0xFFC86A14)) { Game.lamp() }
         val sunny = p != null && Sea.zoneAt(p.sub.at.y) == com.vrgames.deepsea.core.Zone.SUN
         Text(
             when { on && sunny -> "阳光带看得清：可以关灯省电"; on -> "灯光照在舷窗前"; else -> "点一下开灯" },
             fontSize = c.sz(0.0125f), color = if (on && sunny) Mint else Dim, maxLines = 1,
         )
+        if (p != null) {
+            val share = (p.battery / p.stage.battery).toFloat().coerceIn(0f, 1f)
+            val low = share < 0.25f
+            Text("电量 ${(share * 100).toInt()}%", fontSize = c.sz(0.016f), color = if (low) Orange else Ink, maxLines = 1)
+            androidx.compose.foundation.layout.Box(Modifier.width(c.m(0.26f)).height(c.m(0.014f)).clip(RoundedCornerShape(c.m(0.004f))).background(Color(0xFF0A1A22)).border(c.m(0.001f), Color(0x8878C8F0), RoundedCornerShape(c.m(0.004f)))) {
+                androidx.compose.foundation.layout.Box(Modifier.width(c.m(0.26f * share)).height(c.m(0.014f)).background(if (low) Orange else Mint))
+            }
+            Text("深度 ${Sea.meters(p.sub.at.y)} 米 · ${Sea.zoneAt(p.sub.at.y).title}", fontSize = c.sz(0.0155f), color = Ink, maxLines = 1)
+            Text(Game.cabinSpeed, fontSize = c.sz(0.014f), color = Sky, maxLines = 1)
+        }
     }
 }
 

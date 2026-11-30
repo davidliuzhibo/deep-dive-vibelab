@@ -290,6 +290,9 @@ fun DeepStage() {
                     runCatching { TextureResource.load("textures/$name.jpg", LoadType.FROM_ASSETS, TextureCreateOption()).shared() }.onSuccess { tex[name] = it }
                 }
                 ibl = runCatching { TextureResource.load("textures/ibl_lab.ktx", LoadType.FROM_ASSETS, TextureCreateOption().apply { textureEncoding = TextureEncoding.LINEAR }).shared() }.getOrNull()
+                // v0.8.0: the lit faces of the desk's six status windows.
+                for (k in 0 until com.vrgames.deepsea.render.Cockpit.ANN_COUNT)
+                    runCatching { TextureResource.load("textures/ann_on_$k.png", LoadType.FROM_ASSETS, TextureCreateOption()).shared() }.onSuccess { tex["ann_on_$k"] = it }
             }
             val models = HashMap<String, Entity>()
             for (name in SEA_MODELS + com.vrgames.deepsea.render.CabinDressing.MODELS) runCatching { Entity.loadSuspend("asset://models/$name.glb") }.onSuccess { models[name] = it }
@@ -299,7 +302,7 @@ fun DeepStage() {
             seat.world = world
             seat.machine = v.root
             world.addChild(v.root)
-            val ck = Cockpit().also { it.root.enabled = false; it.dress(models) }
+            val ck = Cockpit().also { it.root.enabled = false; it.dress(models, tex) }
             world.addChild(ck.root)
             seat.cockpit = ck
             cockpitRef[0] = ck
@@ -514,6 +517,10 @@ private class Seat {
         logClock += dt
         val depth = 1.0 - p.sub.at.y / com.vrgames.deepsea.core.Sea.H
         ck.frame(dt, depth, p.sub.lamp, motion.dx, motion.dy)
+        // v0.8.0: the desk's status windows — 探照灯, 跟踪, 拍照, 采样, 电量低, 上浮 (lit once only the way home is left).
+        val job = p.job
+        val homeLeft = p.goals.isNotEmpty() && p.goals.all { it.met || it.kind == com.vrgames.deepsea.core.GoalKind.SURFACE } && !p.goals.all { it.met }
+        ck.annunciate(booleanArrayOf(p.sub.lamp, p.follow != null, job != null && !job.second, job != null && job.second, p.battery < p.stage.battery * 0.25, homeLeft))
     }
 
     /** The scene is placed once and then stays, whatever the head does. It stays hidden until then (and the eyes measured). */

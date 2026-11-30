@@ -43,6 +43,11 @@ import kotlin.math.sqrt
  */
 class Cockpit {
     val root = Entity()
+    // v0.8.0: the desk's plain stand-ins and its status windows (declared before the init block that sets them).
+    private var consoleNode: Entity? = null
+    private var deckBox: Entity? = null
+    private var rimBox: Entity? = null
+    private val annLights = ArrayList<Entity>()
     private val sphere = MeshResource.createSphere(1f).shared()
 
     private val hullMat = pbr(color(0.16f, 0.19f, 0.23f), metallic = 0.55f, roughness = 0.45f, emissive = color(0.035f, 0.045f, 0.06f)).apply { setCullingMode(MaterialCullingMode.NONE) }.shared()
@@ -187,8 +192,10 @@ class Cockpit {
             setPos(Vector3(0f, CabinLayout.CONSOLE_Y.toFloat(), CabinLayout.CONSOLE_Z.toFloat()))
             transform().eulerAngles = EulerAngles(CabinLayout.CONSOLE_TILT.toFloat(), 0f, 0f)
         }
-        console.addChild(ModelEntity(MeshResource.createBox(Vector3(CabinLayout.DECK_W.toFloat(), CabinLayout.DECK_T.toFloat(), CabinLayout.DECK_D.toFloat()), 0.02f), consoleMat))
-        console.addChild(ModelEntity(MeshResource.createBox(Vector3(1.24f, 0.03f, 0.03f), 0.01f), rimMat).apply { setPos(Vector3(0f, 0.03f, 0.21f)) })
+        // v0.8.0: the plain slab and its rim stand in only until the made desk (models/console_desk.glb) is put on ([dress]).
+        consoleNode = console
+        deckBox = ModelEntity(MeshResource.createBox(Vector3(CabinLayout.DECK_W.toFloat(), CabinLayout.DECK_T.toFloat(), CabinLayout.DECK_D.toFloat()), 0.02f), consoleMat).also { console.addChild(it) }
+        rimBox = ModelEntity(MeshResource.createBox(Vector3(1.24f, 0.03f, 0.03f), 0.01f), rimMat).apply { setPos(Vector3(0f, 0.03f, 0.21f)) }.also { console.addChild(it) }
         // The lamp's two beams: from just outside the front window, low, out ahead (a cone's tip is its +y end).
         for (side in listOf(-1f, 1f)) {
             val len = 5f
@@ -243,8 +250,41 @@ class Cockpit {
     }
 
     /** v0.7.0: the cabin dressed as a real sphere (render.CabinDressing), once its models are loaded; the hull gets its lining. */
-    fun dress(models: Map<String, Entity>) {
+
+    /**
+     * v0.8.0 (PICO 1130: 「操作台要仿真并重新设计」): the made desk in place of the plain slab — anodised aluminium with a
+     * rubber rim, the three screens behind machined bezels and glass, a name plate over each (导航 · 声呐 / 任务 · 主摄像 /
+     * 灯光 · 电力), bolts, and along the near edge six status windows (tools/build_console.py). The windows are no keys:
+     * dark until what they name is true, then lit green (电量低: amber) by [annunciate]. Only the real controls are orange.
+     */
+    private fun dressConsole(models: Map<String, Entity>, tex: Map<String, TextureResource>) {
+        val node = consoleNode ?: return
+        val desk = models["console_desk"]?.clone(Entity.CloneOptions(true, true)) ?: return
+        node.addChild(desk)
+        deckBox?.enabled = false
+        rimBox?.enabled = false
+        val mesh = MeshResource.createPlane(ANN_W, ANN_H, 0f).shared()
+        for (k in 0 until ANN_COUNT) {
+            val t = tex["ann_on_$k"] ?: continue
+            val e = ModelEntity(mesh, UnlitMaterial.create().apply { setBaseColorTexture(t) }).apply {
+                setPos(Vector3((k - (ANN_COUNT - 1) / 2f) * ANN_STEP, (CabinLayout.DECK_T / 2).toFloat() + 0.0022f, ANN_Z))
+                transform().eulerAngles = EulerAngles(-90f, 0f, 0f)
+                enabled = false
+            }
+            node.addChild(e)
+            annLights += e
+        }
+        android.util.Log.i("DeepCabin", "console desk put on: ${annLights.size} status windows")
+    }
+
+    /** The status windows, left to right: 探照灯, 跟踪, 拍照, 采样, 电量低, 上浮. */
+    fun annunciate(on: BooleanArray) {
+        for ((k, e) in annLights.withIndex()) { val want = on.getOrNull(k) == true; if (e.enabled != want) e.enabled = want }
+    }
+
+    fun dress(models: Map<String, Entity>, tex: Map<String, TextureResource> = emptyMap()) {
         if (dressing != null) return
+        dressConsole(models, tex)
         dressing = CabinDressing(root, models)
         hullMat.setBaseColorTexture(CabinDressing.liningTexture().also { hullMat.setEmissiveTexture(it) })
         hullMat.setBaseColor(color(1f, 1f, 1f))
@@ -350,6 +390,12 @@ class Cockpit {
     private class Window(val dir: Vec3, val half: Double)
 
     companion object {
+        /** v0.8.0: the six status windows on the desk's near edge (tools/build_console.py's ANN_*). */
+        const val ANN_COUNT = 6
+        const val ANN_W = 0.058f
+        const val ANN_H = 0.022f
+        const val ANN_STEP = 0.07f
+        const val ANN_Z = 0.181f
         /** The hull's radius about the eyes (meters). */
         const val RH = 1.5
         /** The sea all round: its radius (meters). */

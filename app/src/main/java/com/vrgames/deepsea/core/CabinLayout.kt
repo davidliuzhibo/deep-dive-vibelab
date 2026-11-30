@@ -36,10 +36,14 @@ object CabinLayout {
 
     /** The screen in the middle: the state and one big button, 「回到舱外视角」. */
     val SCREEN = Panel("cabin", 0.0, 0.0, 0.46, 0.29)
-    /** Left: 「打开控制台 / 收起控制台」. */
-    val CONSOLE_KEY = Panel("cabin_console", -0.42, 0.01, 0.28, 0.16)
-    /** Right: 「探照灯：开 / 关」. */
-    val LAMP_KEY = Panel("cabin_lamp", 0.42, 0.01, 0.28, 0.16)
+    /**
+     * v0.8.0 (PICO 1130: 「操作台要仿真并重新设计」— each screen for what is done there): the two side screens are as tall
+     * as the middle one now (they were two small key plates, 0.28 × 0.16).
+     * Left: navigation — the sonar's picture of the sea with the dive's things on it, and 「打开控制台 / 收起控制台」.
+     */
+    val CONSOLE_KEY = Panel("cabin_console", -0.415, 0.0, 0.34, 0.29)
+    /** Right: light and samples — 「探照灯：开 / 关」, the battery, what has been photographed and sampled. */
+    val LAMP_KEY = Panel("cabin_lamp", 0.415, 0.0, 0.34, 0.29)
     val PANELS = listOf(SCREEN, CONSOLE_KEY, LAMP_KEY)
 
     /** A point of the desk in its own frame (x across, y up from its middle, z toward the player), about the eyes. */

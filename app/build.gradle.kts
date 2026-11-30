@@ -14,8 +14,8 @@ android {
         applicationId = "com.vrgames.deepsea"
         minSdk = 35
         targetSdk = 35
-        versionCode = 11
-        versionName = "0.7.0"
+        versionCode = 13
+        versionName = "0.8.1"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         ndk { abiFilters.add("arm64-v8a") }
